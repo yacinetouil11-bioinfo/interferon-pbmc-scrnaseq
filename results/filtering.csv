@@ -1,0 +1,9 @@
+step,value
+loaded,29065.0
+scrublet_flagged_of_genotype_doublets,0.22814768065635846
+scrublet_flagged_of_genotype_singlets,0.011629320474897686
+genotype_singlets,24679.0
+after_scrublet,24392.0
+after_quality_filter,24043.0
+genes,13202.0
+mitochondrial_genes,0.0

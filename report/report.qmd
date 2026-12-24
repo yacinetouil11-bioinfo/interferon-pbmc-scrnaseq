@@ -1,0 +1,77 @@
+---
+title: "Interferon response of human immune cells"
+subtitle: "Single-cell RNA-seq of 8 lupus patients, with and without interferon-beta"
+format:
+  html:
+    embed-resources: true
+    theme: cosmo
+    css: report.css
+execute: {echo: false, warning: false}
+jupyter: python3
+---
+
+```{python}
+from pathlib import Path
+import pandas as pd
+from IPython.display import Markdown
+
+results = Path("../results")
+value = lambda name: pd.read_csv(results / name, index_col=0)["value"]
+steps, shared, agree = value("filtering.csv"), value("shared_summary.csv"), value("annotation_agreement.csv")
+response = pd.read_csv(results / "response_summary.csv", index_col=0)
+splits = pd.read_csv(results / "false_positives.csv").groupby("cell_type")
+contrast = pd.read_csv(results / "monocyte_vs_cd4_response.csv")
+differs = ((contrast["padj"] < 0.05) & (contrast["difference"].abs() > 1)).sum()
+labels = pd.read_csv(results / "label_sensitivity.csv", index_col=0)["lfc_correlation"]
+cells = splits["cell_level"].median()
+```
+
+## Summary
+
+`{python} f"{shared['core_genes']:.0f}"` genes respond to interferon-beta in all seven immune cell types tested. They form a common antiviral programme led by *IFIT1*, *RSAD2*, *IFIT3* and *ISG15*.
+
+- CD14 monocytes respond most, with `{python} f"{response.loc['CD14 mono', ['up', 'down']].sum():,}"` genes changed more than two-fold.
+- `{python} str(differs)` genes respond differently in monocytes and CD4 T cells.
+- Three genes that looked shared (*CXCL10*, *CCL8*, *CCL2*) can be explained by monocyte RNA leaking into other droplets and were set aside.
+
+## 1. Cell types
+
+`{python} f"{steps['after_quality_filter']:,.0f}"` of `{python} f"{steps['loaded']:,.0f}"` cells pass quality control. Cell types were assigned from marker genes and then compared with the published labels. They match for `{python} f"{agree['agreement']:.0%}"` of cells. Most differences are between CD8 T and NK cells, and between the two monocyte types.
+
+![Left: cells grouped by similarity. Right: published labels against the labels in this analysis.](../figures/01_cell_types.png)
+
+## 2. Choosing a test that does not mislead
+
+Cells from the same patient are not independent. When untreated patients are compared with each other, a test that counts every cell as a replicate calls a median of `{python} f"{cells['CD14 mono']:.0f}"` genes in monocytes and `{python} f"{cells['CD4 T']:.0f}"` in CD4 T cells. Testing patient totals calls a median of 0, so that is the method used here.
+
+![Each point is one of the 35 ways to divide 8 untreated donors into two groups of four.](../figures/02_false_positives.png)
+
+## 3. Response to interferon-beta
+
+![Left: genes changed more than two-fold at FDR 5%. Right: log2 fold change of the strongest shared genes.](../figures/03_response.png)
+
+As an independent check, `{python} f"{shared['core_in_hallmark']:.0%}"` of the shared genes are in the MSigDB Hallmark interferon gene sets, against `{python} f"{shared['tested_in_hallmark']:.0%}"` of all tested genes. Repeating the analysis with the published cell labels gives nearly the same fold changes (correlation `{python} f"{labels.min():.2f}"` or higher in every cell type).
+
+## 4. Leakage and differences between cell types
+
+![Left: shared genes in stimulated cells; orange genes can be explained by leakage. Right: response in monocytes against CD4 T cells.](../figures/04_leakage_and_specificity.png)
+
+RNA from broken monocytes reaches other droplets at a low level. Genes that monocytes express very strongly can then appear to respond in cells that do not express them.
+
+## Limits of this analysis
+
+- All control cells are in one run and all treated cells in the other, so a technical difference between runs cannot be separated from the treatment.
+- All donors have lupus, a disease with a raised interferon response. Healthy donors may respond differently.
+- Cell types with more cells give more statistical power, so gene numbers are not a pure measure of response strength.
+- Some doublets formed by two cells of the same donor will remain.
+
+## Suggested next steps
+
+1. Repeat the comparison in healthy donors, with both conditions in each run.
+2. Confirm the monocyte-specific genes in sorted cells.
+
+## Methods
+
+Counts were summed per donor, condition and cell type, keeping groups of at least 10 cells. Each cell type was tested with PyDESeq2 with donor in the model, at FDR 5% and a fold change above two. Monocytes and CD4 T cells were compared with a paired t-test on the fold change of each donor. Package versions are in `requirements.txt`.
+
+Data: GSE96583, Kang et al. 2018, *Nat Biotechnol*.

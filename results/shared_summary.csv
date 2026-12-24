@@ -1,0 +1,6 @@
+metric,value
+shared_genes,90.0
+possible_leakage,3.0
+core_genes,87.0
+core_in_hallmark,0.6091954022988506
+tested_in_hallmark,0.027015963978714697

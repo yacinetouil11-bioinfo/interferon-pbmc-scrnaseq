@@ -1,0 +1,8 @@
+cell_type,donors,genes_tested,up,down
+B,8,3167,272,84
+CD14 mono,8,4688,844,578
+CD16 mono,8,2335,388,180
+CD4 T,8,6382,337,86
+CD8 T,8,2128,137,14
+Dendritic,7,1588,300,113
+NK,8,2727,211,47
